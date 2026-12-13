@@ -3,14 +3,303 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Старт семестрового проекта</title>
+    <meta name="theme-color" content="#173f36" />
+    <title>Пешком | Клуб городских прогулок</title>
   </head>
-  <body>
-    <main>
-      <h1>Стартовый проект</h1>
-      <p id="startup-status">Модуль TypeScript ещё не подключён.</p>
-      <p>Задание и требования находятся в README.md.</p>
+  <body id="top">
+    <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" class="symbols" aria-hidden="true">
+      <symbol id="ticket" viewBox="0 0 24 24">
+        <path d="M3 5h18v5a2 2 0 0 0 0 4v5H3v-5a2 2 0 0 0 0-4zM15 5v2m0 4v2m0 4v2" />
+      </symbol>
+      <symbol id="pin" viewBox="0 0 24 24">
+        <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 0 1 16 0Z" />
+        <circle cx="12" cy="10" r="2.7" />
+      </symbol>
+      <symbol id="route" viewBox="0 0 24 24">
+        <circle cx="5" cy="6" r="2.5" />
+        <circle cx="19" cy="18" r="2.5" />
+        <path d="M8 6h9a3 3 0 0 1 0 6H7a3 3 0 0 0 0 6h9" />
+      </symbol>
+      <symbol id="people" viewBox="0 0 24 24">
+        <circle cx="9" cy="8" r="3.5" />
+        <path d="M2 20v-1a7 5 0 0 1 14 0v1m0-15a3.5 3.5 0 0 1 0 6.5M18 15q4 1 4 5" />
+      </symbol>
+      <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7" /></symbol>
+      <symbol id="cross" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6" /></symbol>
+      <symbol id="calendar" viewBox="0 0 24 24">
+        <rect x="3" y="5" width="18" height="16" rx="3" />
+        <path d="M7 3v4m10-4v4M3 10h18" />
+      </symbol>
+    </svg>
+    <a class="skip-link" href="#catalog">К маршрутам</a>
+    <header class="site-header wrap">
+      <a class="brand" href="#top" aria-label="Пешком, в начало страницы">
+        <svg class="brand__mark" viewBox="0 0 44 40" aria-hidden="true">
+          <path
+            d="M16 32H7a5 5 0 1 1 0-10h6a5 5 0 0 0 0-10H8"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="3.5"
+            stroke-linecap="round"
+          />
+          <circle cx="6" cy="12" r="4" fill="currentColor" />
+          <path d="M42 15c0 8-12 20-12 20S18 23 18 15a12 12 0 1 1 24 0" fill="currentColor" />
+          <circle cx="30" cy="15" r="4.6" fill="var(--paper)" />
+        </svg>
+        Пешком
+      </a>
+      <nav class="site-header__nav" aria-label="Навигация по клубу">
+        <a href="#catalog" class="site-header__link">Маршруты</a>
+        <button type="button" class="site-header__link" data-open="about" aria-haspopup="dialog">
+          О клубе
+        </button>
+        <button
+          type="button"
+          class="button button--outline"
+          data-open="bookings"
+          data-testid="open-bookings"
+          aria-haspopup="dialog"
+        >
+          <svg class="icon" aria-hidden="true"><use href="#ticket" /></svg>Заявки
+        </button>
+      </nav>
+    </header>
+    <main class="wrap">
+      <section class="hero" aria-labelledby="page-title">
+        <img
+          class="hero__photo"
+          src="./src/images/TeatralMost.jpeg"
+          alt="Пешеходный мост через канал рядом с храмом Спаса на Крови"
+          fetchpriority="high"
+        />
+        <div class="hero__content">
+          <p class="hero__season">Май и июнь 2027</p>
+          <h1 id="page-title">Городские прогулки</h1>
+          <p class="hero__lead">
+            Исследуйте тихие дворы, набережные и старые фабрики. Выберите маршрут и забронируйте
+            место.
+          </p>
+        </div>
+        <button
+          class="hero__location"
+          type="button"
+          data-testid="featured-walk"
+          aria-haspopup="dialog"
+        >
+          <svg class="icon" aria-hidden="true"><use href="#pin" /></svg>
+          Театральный мост
+          <svg class="icon" aria-hidden="true"><use href="#arrow" /></svg>
+        </button>
+      </section>
+      <section id="catalog" class="catalog" aria-labelledby="catalog-title" tabindex="-1">
+        <div class="catalog__bar">
+          <h2 id="catalog-title">
+            Маршруты
+            <output
+              class="catalog__count"
+              data-testid="walk-count"
+              aria-label="Найдено маршрутов"
+            ></output>
+          </h2>
+          <label class="search">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="10.5" cy="10.5" r="7.5" />
+              <path d="m16 16 5 5" />
+            </svg>
+            <span class="visually-hidden">Поиск по названию прогулки</span>
+            <input
+              class="search__input"
+              type="search"
+              placeholder="Поиск по названию"
+              data-testid="search"
+            />
+          </label>
+        </div>
+        <div class="filters" role="group" aria-label="Категория прогулки" data-testid="categories">
+          <button class="filters__option" type="button" data-category="all" aria-pressed="true">
+            Все
+          </button>
+          <button
+            class="filters__option"
+            type="button"
+            data-category="courtyards"
+            aria-pressed="false"
+          >
+            Дворы
+          </button>
+          <button
+            class="filters__option"
+            type="button"
+            data-category="embankments"
+            aria-pressed="false"
+          >
+            Набережные
+          </button>
+          <button
+            class="filters__option"
+            type="button"
+            data-category="industrial"
+            aria-pressed="false"
+          >
+            Индустриальные маршруты
+          </button>
+        </div>
+        <noscript>Для просмотра маршрутов включите JavaScript.</noscript>
+        <ul class="catalog__grid" data-testid="catalog"></ul>
+        <div class="empty" hidden data-testid="empty-search">
+          <p role="status">По вашему запросу прогулок нет.</p>
+          <button class="button" type="button" data-testid="reset-filters">Сбросить фильтры</button>
+        </div>
+      </section>
     </main>
+    <footer class="footer wrap">
+      <p>Пешком · Клуб городских прогулок</p>
+      <p>Учебный проект. Все данные вымышлены.</p>
+    </footer>
+
+    <template id="walk-template">
+      <li class="walk" data-testid="walk-card">
+        <article>
+          <div class="walk__media">
+            <img class="walk__photo" alt="" loading="lazy" />
+            <p class="walk__date">
+              <svg class="icon" aria-hidden="true"><use href="#calendar" /></svg>
+              <span></span>
+            </p>
+          </div>
+          <div class="walk__body">
+            <p class="walk__category"></p>
+            <h3 class="walk__title">
+              <button
+                class="walk__open"
+                type="button"
+                data-testid="select-walk"
+                aria-haspopup="dialog"
+              >
+                <span></span>
+                <svg class="icon walk__arrow" aria-hidden="true"><use href="#arrow" /></svg>
+              </button>
+            </h3>
+            <div class="facts">
+              <span class="facts__item">
+                <svg class="icon" aria-hidden="true"><use href="#route" /></svg>
+                <span class="visually-hidden">Длина маршрута</span>
+                <span data-testid="walk-distance"></span>
+              </span>
+              <span class="facts__item">
+                <svg class="icon" aria-hidden="true"><use href="#people" /></svg>
+                <span data-testid="walk-remaining"></span>
+              </span>
+            </div>
+          </div>
+        </article>
+      </li>
+    </template>
+    <dialog
+      class="panel panel--walk"
+      id="details"
+      aria-labelledby="walk-title"
+      data-testid="walk-details"
+    >
+      <button class="panel__close" aria-label="Закрыть подробности" type="button" autofocus>
+        <svg class="icon" aria-hidden="true"><use href="#cross" /></svg>
+      </button>
+      <div class="panel__layout">
+        <section class="panel__details">
+          <img class="panel__photo" alt="" />
+          <h2 id="walk-title"></h2>
+          <div class="panel__facts">
+            <p>Длина маршрута: <span data-testid="details-distance"></span></p>
+            <p>Свободно: <span data-testid="details-remaining"></span></p>
+          </div>
+          <p class="panel__description"></p>
+        </section>
+        <form class="booking" data-testid="booking-form" aria-labelledby="booking-title">
+          <h2 id="booking-title">Бронирование</h2>
+          <input type="hidden" name="itemId" />
+          <label class="booking__field"
+            >Имя
+            <input
+              class="booking__input"
+              name="name"
+              type="text"
+              required
+              minlength="2"
+              maxlength="60"
+              autocomplete="name"
+              data-testid="name"
+            />
+          </label>
+          <label class="booking__field"
+            >Электронная почта
+            <input
+              class="booking__input"
+              name="email"
+              type="email"
+              required
+              maxlength="120"
+              autocomplete="email"
+              data-testid="email"
+            />
+          </label>
+          <label class="booking__field"
+            >Количество мест
+            <select class="booking__input" name="quantity" data-testid="quantity">
+              <option>1</option>
+              <option>2</option>
+              <option>3</option>
+              <option>4</option>
+              <option>5</option>
+            </select>
+          </label>
+          <label class="booking__field"
+            >Комментарий (необязательно)
+            <textarea
+              class="booking__input"
+              name="comment"
+              rows="2"
+              maxlength="200"
+              data-testid="comment"
+            ></textarea>
+          </label>
+          <p class="booking__notice" role="status" data-testid="booking-status">
+            Предпросмотр формы. Отправка заявок пока недоступна.
+          </p>
+          <button class="button" type="submit" disabled data-testid="submit-booking">
+            Забронировать
+          </button>
+          <button class="booking__reset" type="reset" data-testid="clear-form">
+            Очистить форму
+          </button>
+        </form>
+      </div>
+    </dialog>
+    <dialog class="panel" id="bookings" aria-labelledby="bookings-title">
+      <button class="panel__close" type="button" aria-label="Закрыть заявки" autofocus>
+        <svg class="icon" aria-hidden="true"><use href="#cross" /></svg>
+      </button>
+      <h2 id="bookings-title">Заявки</h2>
+      <ul class="panel__list" data-testid="bookings-list"></ul>
+      <p class="panel__text" role="status">Здесь появятся бронирования участников клуба.</p>
+      <a class="button" href="#catalog">К маршрутам</a>
+    </dialog>
+    <dialog class="panel" id="about" aria-labelledby="about-title">
+      <button class="panel__close" type="button" aria-label="Закрыть информацию о клубе" autofocus>
+        <svg class="icon" aria-hidden="true"><use href="#cross" /></svg>
+      </button>
+      <h2 id="about-title">О клубе</h2>
+      <p class="panel__text">
+        «Пешком» объединяет тех, кто любит исследовать город в небольшой компании. Длина маршрута и
+        число свободных мест указаны в каждой карточке.
+      </p>
+      <p class="panel__text">
+        У прогулки есть время и место встречи. Одна заявка рассчитана на группу от одного до пяти
+        человек.
+      </p>
+      <p class="panel__text">
+        Учебный проект. Маршруты и расписание вымышлены. Фотографии служат иллюстрациями.
+      </p>
+    </dialog>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
