@@ -8,6 +8,32 @@ const valid = { itemId: 'item-a', name: 'Анна', email: 'anna@example.com', q
 
 afterEach(() => vi.restoreAllMocks())
 
+test('S10. Отказы после успешного POST не меняют список, файл и остаток', async () => {
+  const created = await post(valid)
+  expect(created.status).toBe(201)
+  const booking: unknown = await created.json()
+  const before = fs.readFileSync(storage.file, 'utf8')
+  const json = { 'Content-Type': 'application/json' }
+  const body = JSON.stringify(valid)
+  const cases: [RequestInit, number, string][] = [
+    [{ body: JSON.stringify({ ...valid, quantity: '2' }) }, 400, 'VALIDATION_ERROR'],
+    [{ body: JSON.stringify({ ...valid, quantity: 0 }) }, 400, 'VALIDATION_ERROR'],
+    [{ body: JSON.stringify({ ...valid, quantity: 2.5 }) }, 400, 'VALIDATION_ERROR'],
+    [{ body: JSON.stringify({ ...valid, quantity: 6 }) }, 400, 'VALIDATION_ERROR'],
+    [{ body: JSON.stringify({ ...valid, itemId: 'missing' }) }, 404, 'NOT_FOUND'],
+    [{ body: '{' }, 400, 'INVALID_JSON'],
+    [{ headers: { 'Content-Type': 'text/plain' } }, 415, 'UNSUPPORTED_MEDIA_TYPE'],
+    [{ method: 'PUT' }, 405, 'METHOD_NOT_ALLOWED'],
+  ]
+  for (const [change, status, code] of cases) {
+    const response = await request(path, { method: 'POST', headers: json, body, ...change })
+    await expectError(response, status, code)
+    expect(await getJson(path)).toEqual([booking])
+    expect(await getJson('/api/items/item-a')).toMatchObject({ remaining: 3 })
+    expect(fs.readFileSync(storage.file, 'utf8')).toBe(before)
+  }
+})
+
 test('201 возвращает сохранённую заявку с серверными полями и исходным комментарием', async () => {
   const comment = '  <b>пример</b>  '
   const response = await post({ ...valid, name: ' Анна ', email: ' anna@example.com ', comment })

@@ -70,6 +70,21 @@ function createEntry(walk: ItemWithRemaining) {
   return { row, card }
 }
 
+function updateCards(walks: ItemWithRemaining[]): void {
+  // При изменении остатков диалог должен вернуть фокус на ту же кнопку.
+  if (
+    entries.length === walks.length &&
+    entries.every(({ card }, i) => card.item?.id === walks[i].id)
+  ) {
+    entries.forEach(({ card }, i) => {
+      card.item = walks[i]
+    })
+    return
+  }
+  entries = walks.map(createEntry)
+  grid.replaceChildren(...entries.map(({ row }) => row))
+}
+
 grid.addEventListener('walk-select', (event) => showWalk(event.detail.id))
 
 function updateCatalog(): void {
@@ -88,7 +103,7 @@ function updateCatalog(): void {
 
 async function loadCatalog(): Promise<boolean> {
   const request = ++catalogRequest
-  reload.disabled = true
+  reload.setAttribute('aria-disabled', 'true')
   grid.setAttribute('aria-busy', 'true')
   status.dataset.state = 'loading'
   status.textContent = entries.length ? 'Обновление маршрутов…' : 'Загрузка маршрутов…'
@@ -101,8 +116,7 @@ async function loadCatalog(): Promise<boolean> {
     const draftId = pendingDraftId
     if (draftId) catalog.select(draftId)
     pendingDraftId = undefined
-    entries = walks.map(createEntry)
-    grid.replaceChildren(...entries.map(({ row }) => row))
+    updateCards(walks)
     featured.hidden = !walks.some((walk) => walk.id === 'item-e')
     renderSelection()
     updateCatalog()
@@ -134,7 +148,7 @@ async function loadCatalog(): Promise<boolean> {
   } finally {
     if (request === catalogRequest) {
       grid.setAttribute('aria-busy', 'false')
-      reload.disabled = false
+      reload.removeAttribute('aria-disabled')
     }
   }
 }
@@ -190,7 +204,9 @@ find('[data-testid="reset-filters"]').addEventListener('click', resetFilters)
 selection.addEventListener('click', () => {
   if (catalog.selected) showWalk(catalog.selected.id)
 })
-reload.addEventListener('click', () => void loadCatalog())
+reload.addEventListener('click', () => {
+  if (!reload.hasAttribute('aria-disabled')) void loadCatalog()
+})
 restoreFilters()
 void loadCatalog()
 

@@ -18,7 +18,7 @@
       <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7" /></symbol>
       <symbol id="cross" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6" /></symbol>
     </svg>
-    <a class="skip-link" href="#catalog">К маршрутам</a>
+    <a class="skip-link" data-testid="skip-to-catalog" href="#catalog">К маршрутам</a>
     <header class="site-header wrap">
       <a class="brand" href="#top" aria-label="Пешком, в начало страницы">
         <svg class="brand__mark" viewBox="0 0 44 40" aria-hidden="true">
@@ -37,7 +37,13 @@
       </a>
       <nav class="site-header__nav" aria-label="Навигация по клубу">
         <a href="#catalog" class="site-header__link">Маршруты</a>
-        <button type="button" class="site-header__link" data-open="about" aria-haspopup="dialog">
+        <button
+          type="button"
+          class="site-header__link"
+          data-open="about"
+          data-testid="open-about"
+          aria-haspopup="dialog"
+        >
           О клубе
         </button>
         <button
@@ -109,13 +115,20 @@
           </label>
         </div>
         <div class="filters" role="group" aria-label="Категория прогулки" data-testid="categories">
-          <button class="filters__option" type="button" data-category="all" aria-pressed="true">
+          <button
+            class="filters__option"
+            type="button"
+            data-category="all"
+            data-testid="filter-all"
+            aria-pressed="true"
+          >
             Все
           </button>
           <button
             class="filters__option"
             type="button"
             data-category="courtyards"
+            data-testid="filter-courtyards"
             aria-pressed="false"
           >
             Дворы
@@ -124,6 +137,7 @@
             class="filters__option"
             type="button"
             data-category="embankments"
+            data-testid="filter-embankments"
             aria-pressed="false"
           >
             Набережные
@@ -132,6 +146,7 @@
             class="filters__option"
             type="button"
             data-category="industrial"
+            data-testid="filter-industrial"
             aria-pressed="false"
           >
             Индустриальные маршруты
@@ -174,7 +189,13 @@
       aria-labelledby="walk-title"
       data-testid="walk-details"
     >
-      <button class="panel__close" aria-label="Закрыть подробности" type="button" autofocus>
+      <button
+        class="panel__close"
+        data-testid="close-details"
+        aria-label="Закрыть подробности"
+        type="button"
+        autofocus
+      >
         <svg class="icon" aria-hidden="true"><use href="#cross" /></svg>
       </button>
       <div class="panel__layout">
@@ -247,7 +268,7 @@
             ></textarea>
             <span class="booking__error" id="comment-error" data-testid="comment-error"></span>
           </label>
-          <p class="booking__notice" role="status" data-testid="booking-status"></p>
+          <p class="booking__notice" role="status" tabindex="-1" data-testid="booking-status"></p>
           <button class="booking__reset" type="button" hidden data-testid="check-booking">
             Проверить по списку заявок
           </button>
@@ -275,7 +296,13 @@
       aria-labelledby="bookings-title"
       data-testid="bookings-dialog"
     >
-      <button class="panel__close" type="button" aria-label="Закрыть заявки" autofocus>
+      <button
+        class="panel__close"
+        data-testid="close-bookings"
+        type="button"
+        aria-label="Закрыть заявки"
+        autofocus
+      >
         <svg class="icon" aria-hidden="true"><use href="#cross" /></svg>
       </button>
       <div class="bookings__heading">
@@ -309,7 +336,13 @@
       </li>
     </template>
     <dialog class="panel" id="about" aria-labelledby="about-title">
-      <button class="panel__close" type="button" aria-label="Закрыть информацию о клубе" autofocus>
+      <button
+        class="panel__close"
+        data-testid="close-about"
+        type="button"
+        aria-label="Закрыть информацию о клубе"
+        autofocus
+      >
         <svg class="icon" aria-hidden="true"><use href="#cross" /></svg>
       </button>
       <h2 id="about-title">О клубе</h2>

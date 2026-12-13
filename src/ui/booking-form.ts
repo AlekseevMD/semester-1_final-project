@@ -125,6 +125,9 @@ export function bindBookingForm(
       await action()
     } finally {
       setBusy(false)
+      if (details.open && document.activeElement === document.body && notice.textContent) {
+        notice.focus()
+      }
     }
   }
 

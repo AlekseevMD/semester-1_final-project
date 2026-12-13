@@ -299,7 +299,7 @@ h2 {
   text-underline-offset: 0.25em;
 }
 
-.catalog__refresh:disabled {
+.catalog__refresh[aria-disabled='true'] {
   color: var(--muted);
   cursor: wait;
 }
@@ -593,7 +593,8 @@ body:has(dialog[open]) {
   color: #9c3616;
 }
 
-.bookings button:disabled {
+.bookings button:disabled,
+.bookings__refresh[aria-disabled='true'] {
   cursor: wait;
   color: var(--muted);
 }

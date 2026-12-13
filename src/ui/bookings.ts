@@ -18,7 +18,7 @@ export function bindBookings(
   const reload = find<HTMLButtonElement>('.bookings__refresh', dialog)
   const template = find<HTMLTemplateElement>('#booking-row')
   let records: Booking[] = []
-  let pending = false
+  let busy = false
   let revision = 0
 
   function rowFor(booking: Booking) {
@@ -47,8 +47,9 @@ export function bindBookings(
     return row
   }
 
-  function setBusy(busy: boolean) {
-    reload.disabled = busy
+  function setBusy(value: boolean) {
+    busy = value
+    reload.setAttribute('aria-disabled', String(busy))
     list.setAttribute('aria-busy', String(busy))
     for (const button of list.querySelectorAll('button')) button.disabled = busy
   }
@@ -93,8 +94,7 @@ export function bindBookings(
   }
 
   async function cancel(id: string) {
-    if (pending || reload.disabled) return
-    pending = true
+    if (busy) return
     setBusy(true)
     status.dataset.state = 'loading'
     status.textContent = 'Отмена заявки…'
@@ -108,14 +108,13 @@ export function bindBookings(
           : 'Подтверждение от сервера не получено.'
       report(`${reason} Обновите список, чтобы проверить статус заявки.`, true)
     } finally {
-      pending = false
       setBusy(false)
       if (dialog.open) status.focus()
     }
   }
 
   function load() {
-    if (!pending && !reload.disabled) void refresh()
+    if (!busy) void refresh()
   }
 
   reload.addEventListener('click', load)
