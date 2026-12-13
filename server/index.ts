@@ -25,6 +25,8 @@ server.on('error', (error) => {
 server.listen(port, host, () => {
   const address = server.address()
   if (address && typeof address !== 'string') {
-    console.log(`API запущен по адресу http://${host}:${address.port}/api/items`)
+    const url = `http://${host}:${address.port}`
+    console.log(`Приложение: ${url}/`)
+    console.log(`Каталог API: ${url}/api/items`)
   }
 })

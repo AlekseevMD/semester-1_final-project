@@ -14,7 +14,8 @@ export async function expectError(response: Response, status: number, code: stri
 export function setupApi() {
   const directory = fs.mkdtempSync(join(tmpdir(), 'city-walks-api-'))
   const storage = createStorage(directory)
-  const server = createApiServer(storage)
+  const distDirectory = join(directory, 'dist')
+  const server = createApiServer(storage, distDirectory)
   let baseUrl: string
 
   beforeAll(async () => {
@@ -51,5 +52,5 @@ export function setupApi() {
     })
   }
 
-  return { storage, request, getJson, post }
+  return { storage, distDirectory, request, getJson, post }
 }

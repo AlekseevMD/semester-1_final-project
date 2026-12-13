@@ -9,6 +9,7 @@ import {
 } from '../src/domain/validation.ts'
 import type { Booking, Item, ItemWithRemaining } from '../src/models/types.ts'
 import { StorageError, type createStorage } from './storage.ts'
+import { serveClient } from './static.ts'
 
 type Storage = ReturnType<typeof createStorage>
 
@@ -89,8 +90,12 @@ async function handleRequest(
   request: IncomingMessage,
   response: ServerResponse,
   storage: Storage,
+  distDirectory?: string,
 ): Promise<void> {
   const path = request.url?.split('?', 1)[0] ?? ''
+  if (path === '/' || path === '/index.html' || path.startsWith('/assets/')) {
+    return serveClient(path, request.method, response, distDirectory)
+  }
   const itemRoute = /^\/api\/items\/([^/]+)$/.exec(path)
   const bookingRoute = /^\/api\/bookings\/([^/]+)$/.exec(path)
 
@@ -151,10 +156,10 @@ async function handleRequest(
   )
 }
 
-export function createApiServer(storage: Storage) {
+export function createApiServer(storage: Storage, distDirectory?: string) {
   return createServer(async (request, response) => {
     try {
-      await handleRequest(request, response, storage)
+      await handleRequest(request, response, storage, distDirectory)
     } catch (error) {
       if (error instanceof StorageError) {
         return sendError(response, 500, error.code, error.message)
