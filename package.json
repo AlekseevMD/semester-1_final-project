@@ -8,6 +8,7 @@
     "npm": ">=10"
   },
   "scripts": {
+    "start": "node server/index.ts",
     "seed": "node server/seed.ts",
     "dev": "node node_modules/vite/bin/vite.js",
     "typecheck": "node node_modules/typescript/bin/tsc --noEmit",
