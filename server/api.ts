@@ -1,8 +1,12 @@
 import { randomUUID } from 'node:crypto'
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import { buffer } from 'node:stream/consumers'
-import { calculateRemaining } from '../src/domain/availability.ts'
-import { canBook, validateBookingRequest } from '../src/domain/validation.ts'
+import { calculateRemaining, cancelBooking } from '../src/domain/availability.ts'
+import {
+  canBook,
+  isCancelBookingRequest,
+  validateBookingRequest,
+} from '../src/domain/validation.ts'
 import type { Booking, Item, ItemWithRemaining } from '../src/models/types.ts'
 import { StorageError, type createStorage } from './storage.ts'
 
@@ -54,6 +58,33 @@ function createBooking(input: unknown, response: ServerResponse, storage: Storag
   sendJson(response, 201, booking)
 }
 
+function handleCancellation(
+  encodedId: string,
+  input: unknown,
+  response: ServerResponse,
+  storage: Storage,
+): void {
+  if (!isCancelBookingRequest(input)) {
+    return sendError(
+      response,
+      400,
+      'VALIDATION_ERROR',
+      'Для отмены передайте только статус cancelled.',
+    )
+  }
+
+  const id = decodeURIComponent(encodedId)
+  const { bookings } = storage.read()
+  const booking = bookings.find((entry) => entry.id === id)
+  if (!booking) return sendError(response, 404, 'NOT_FOUND', 'Заявка не найдена.')
+
+  const cancelled = cancelBooking(booking)
+  if (cancelled.status !== booking.status) {
+    storage.saveBookings(bookings.map((entry) => (entry.id === id ? cancelled : entry)))
+  }
+  sendJson(response, 200, cancelled)
+}
+
 async function handleRequest(
   request: IncomingMessage,
   response: ServerResponse,
@@ -61,17 +92,21 @@ async function handleRequest(
 ): Promise<void> {
   const path = request.url?.split('?', 1)[0] ?? ''
   const itemRoute = /^\/api\/items\/([^/]+)$/.exec(path)
+  const bookingRoute = /^\/api\/bookings\/([^/]+)$/.exec(path)
 
-  if (path !== '/api/items' && path !== '/api/bookings' && !itemRoute) {
+  let allowed: string[]
+  if (bookingRoute) allowed = ['PATCH']
+  else if (path === '/api/bookings') allowed = ['GET', 'POST']
+  else if (path === '/api/items' || itemRoute) allowed = ['GET']
+  else {
     return sendError(response, 404, 'NOT_FOUND', 'Маршрут API не найден.')
   }
-  const allowed = path === '/api/bookings' ? ['GET', 'POST'] : ['GET']
   if (!allowed.includes(request.method ?? '')) {
     response.setHeader('Allow', allowed.join(', '))
     return sendError(response, 405, 'METHOD_NOT_ALLOWED', 'Метод не поддерживается для этого пути.')
   }
 
-  if (request.method === 'POST') {
+  if (request.method === 'POST' || request.method === 'PATCH') {
     const mediaType = request.headers['content-type']?.split(';', 1)[0].trim().toLowerCase()
     if (mediaType !== 'application/json') {
       return sendError(
@@ -89,6 +124,7 @@ async function handleRequest(
     } catch {
       return sendError(response, 400, 'INVALID_JSON', 'Не удалось прочитать JSON в теле запроса.')
     }
+    if (bookingRoute) return handleCancellation(bookingRoute[1], input, response, storage)
     return createBooking(input, response, storage)
   }
 
@@ -124,7 +160,7 @@ export function createApiServer(storage: Storage) {
         return sendError(response, 500, error.code, error.message)
       }
       if (error instanceof URIError) {
-        return sendError(response, 404, 'NOT_FOUND', 'Некорректный идентификатор прогулки.')
+        return sendError(response, 404, 'NOT_FOUND', 'Некорректный идентификатор в адресе.')
       }
       console.error(error)
       sendError(response, 500, 'INTERNAL_ERROR', 'Не удалось обработать запрос.')

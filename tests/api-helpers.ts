@@ -6,6 +6,11 @@ import { afterAll, beforeAll, beforeEach, expect } from 'vitest'
 import { createApiServer } from '../server/api.ts'
 import { createStorage } from '../server/storage.ts'
 
+export async function expectError(response: Response, status: number, code: string) {
+  expect(response.status).toBe(status)
+  expect(await response.json()).toEqual({ error: { code, message: expect.stringMatching(/\S/) } })
+}
+
 export function setupApi() {
   const directory = fs.mkdtempSync(join(tmpdir(), 'city-walks-api-'))
   const storage = createStorage(directory)
@@ -38,5 +43,13 @@ export function setupApi() {
     return response.json()
   }
 
-  return { storage, request, getJson }
+  function post(input: unknown) {
+    return request('/api/bookings', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json; charset=utf-8' },
+      body: JSON.stringify(input),
+    })
+  }
+
+  return { storage, request, getJson, post }
 }

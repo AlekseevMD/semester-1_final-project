@@ -1,25 +1,12 @@
 import fs from 'node:fs'
 import { afterEach, expect, test, vi } from 'vitest'
-import { setupApi } from './api-helpers'
+import { expectError, setupApi } from './api-helpers'
 
-const { storage, request, getJson } = setupApi()
+const { storage, request, getJson, post } = setupApi()
 const path = '/api/bookings'
 const valid = { itemId: 'item-a', name: 'Анна', email: 'anna@example.com', quantity: 2 }
 
 afterEach(() => vi.restoreAllMocks())
-
-function post(input: unknown) {
-  return request(path, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json; charset=utf-8' },
-    body: JSON.stringify(input),
-  })
-}
-
-async function expectError(response: Response, status: number, code: string) {
-  expect(response.status).toBe(status)
-  expect(await response.json()).toEqual({ error: { code, message: expect.stringMatching(/\S/) } })
-}
 
 test('201 возвращает сохранённую заявку с серверными полями и исходным комментарием', async () => {
   const comment = '  <b>пример</b>  '
