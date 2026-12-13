@@ -1,5 +1,8 @@
+import { randomUUID } from 'node:crypto'
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
+import { buffer } from 'node:stream/consumers'
 import { calculateRemaining } from '../src/domain/availability.ts'
+import { canBook, validateBookingRequest } from '../src/domain/validation.ts'
 import type { Booking, Item, ItemWithRemaining } from '../src/models/types.ts'
 import { StorageError, type createStorage } from './storage.ts'
 
@@ -22,16 +25,71 @@ function withRemaining(item: Item, bookings: readonly Booking[]): ItemWithRemain
   return { ...item, remaining: calculateRemaining(item, bookings) }
 }
 
-function handleRequest(request: IncomingMessage, response: ServerResponse, storage: Storage): void {
+function createBooking(input: unknown, response: ServerResponse, storage: Storage): void {
+  const result = validateBookingRequest(input)
+  if (!result.ok) return sendError(response, 400, 'VALIDATION_ERROR', result.message)
+
+  // Между проверкой остатка и записью нет ожидания других запросов.
+  const { items, bookings } = storage.read()
+  const item = items.find((entry) => entry.id === result.value.itemId)
+  if (!item) return sendError(response, 404, 'NOT_FOUND', 'Прогулка не найдена.')
+
+  const remaining = calculateRemaining(item, bookings)
+  if (!canBook(result.value.quantity, remaining)) {
+    return sendError(
+      response,
+      409,
+      'CAPACITY_EXCEEDED',
+      `Недостаточно мест. Свободно: ${remaining}.`,
+    )
+  }
+
+  const booking: Booking = {
+    ...result.value,
+    id: randomUUID(),
+    status: 'active',
+    createdAt: new Date().toISOString(),
+  }
+  storage.saveBookings([booking, ...bookings])
+  sendJson(response, 201, booking)
+}
+
+async function handleRequest(
+  request: IncomingMessage,
+  response: ServerResponse,
+  storage: Storage,
+): Promise<void> {
   const path = request.url?.split('?', 1)[0] ?? ''
   const itemRoute = /^\/api\/items\/([^/]+)$/.exec(path)
 
   if (path !== '/api/items' && path !== '/api/bookings' && !itemRoute) {
     return sendError(response, 404, 'NOT_FOUND', 'Маршрут API не найден.')
   }
-  if (request.method !== 'GET') {
-    response.setHeader('Allow', 'GET')
-    return sendError(response, 405, 'METHOD_NOT_ALLOWED', 'Для этого пути доступен только GET.')
+  const allowed = path === '/api/bookings' ? ['GET', 'POST'] : ['GET']
+  if (!allowed.includes(request.method ?? '')) {
+    response.setHeader('Allow', allowed.join(', '))
+    return sendError(response, 405, 'METHOD_NOT_ALLOWED', 'Метод не поддерживается для этого пути.')
+  }
+
+  if (request.method === 'POST') {
+    const mediaType = request.headers['content-type']?.split(';', 1)[0].trim().toLowerCase()
+    if (mediaType !== 'application/json') {
+      return sendError(
+        response,
+        415,
+        'UNSUPPORTED_MEDIA_TYPE',
+        'Укажите Content-Type: application/json.',
+      )
+    }
+
+    let input: unknown
+    try {
+      const body = await buffer(request)
+      input = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(body))
+    } catch {
+      return sendError(response, 400, 'INVALID_JSON', 'Не удалось прочитать JSON в теле запроса.')
+    }
+    return createBooking(input, response, storage)
   }
 
   const { items, bookings } = storage.read()
@@ -58,9 +116,9 @@ function handleRequest(request: IncomingMessage, response: ServerResponse, stora
 }
 
 export function createApiServer(storage: Storage) {
-  return createServer((request, response) => {
+  return createServer(async (request, response) => {
     try {
-      handleRequest(request, response, storage)
+      await handleRequest(request, response, storage)
     } catch (error) {
       if (error instanceof StorageError) {
         return sendError(response, 500, error.code, error.message)

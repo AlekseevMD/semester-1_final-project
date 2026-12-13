@@ -1,38 +1,9 @@
-import { once } from 'node:events'
 import fs from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
-import { afterAll, beforeAll, beforeEach, expect, test } from 'vitest'
-import { createApiServer } from '../server/api.ts'
-import { createStorage } from '../server/storage.ts'
+import { expect, test } from 'vitest'
 import type { Booking } from '../src/models/types'
+import { setupApi } from './api-helpers'
 
-const directory = fs.mkdtempSync(join(tmpdir(), 'city-walks-api-'))
-const storage = createStorage(directory)
-const server = createApiServer(storage)
-let baseUrl: string
-
-beforeAll(async () => {
-  server.listen(0, '127.0.0.1')
-  await once(server, 'listening')
-  const address = server.address()
-  if (!address || typeof address === 'string') throw new Error('Не удалось определить порт API')
-  baseUrl = `http://127.0.0.1:${address.port}`
-})
-
-beforeEach(() => storage.reset())
-
-afterAll(async () => {
-  await server[Symbol.asyncDispose]()
-  fs.rmSync(directory, { recursive: true, force: true })
-})
-
-async function getJson(path: string): Promise<unknown> {
-  const response = await fetch(baseUrl + path)
-  expect(response.status).toBe(200)
-  expect(response.headers.get('content-type')).toMatch(/^application\/json; charset=utf-8$/i)
-  return response.json()
-}
+const { storage, request, getJson } = setupApi()
 
 const booking: Booking = {
   id: 'a1',
@@ -85,7 +56,7 @@ test('заявки идут от новых к старым с сохранен�
 test.each(['/api/unknown', '/api/items/missing', '/api/items/item-a/extra', '/api/items/%ZZ'])(
   'возвращает 404 для %s',
   async (path) => {
-    const response = await fetch(baseUrl + path)
+    const response = await request(path)
     expect(response.status).toBe(404)
     expect(await response.json()).toEqual({
       error: { code: 'NOT_FOUND', message: expect.any(String) },
@@ -97,7 +68,7 @@ test.each(['/api/items', '/api/items/item-a', '/api/bookings'])(
   'для DELETE %s возвращает 405 и разрешённые методы до чтения данных',
   async (path) => {
     fs.writeFileSync(storage.file, '{')
-    const response = await fetch(baseUrl + path, { method: 'DELETE' })
+    const response = await request(path, { method: 'DELETE' })
     expect(response.status).toBe(405)
     expect(response.headers.get('allow')?.split(/,\s*/)).toContain('GET')
     expect(await response.json()).toMatchObject({ error: { code: 'METHOD_NOT_ALLOWED' } })
@@ -108,7 +79,7 @@ test('повреждённый файл даёт 500, после восстан�
   storage.saveBookings([booking])
   const original = fs.readFileSync(storage.file, 'utf8')
   fs.writeFileSync(storage.file, '{"items":')
-  const response = await fetch(baseUrl + '/api/bookings')
+  const response = await request('/api/bookings')
   expect(response.status).toBe(500)
   expect(await response.json()).toEqual({
     error: { code: 'STORAGE_ERROR', message: expect.any(String) },
