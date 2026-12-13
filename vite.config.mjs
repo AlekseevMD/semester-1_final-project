@@ -1,0 +1,8 @@
+import { defineConfig } from 'vite'
+
+const proxy = { '/api': `http://${process.env.HOST || '127.0.0.1'}:${process.env.PORT || 3000}` }
+
+export default defineConfig({
+  server: { proxy },
+  preview: { proxy },
+})

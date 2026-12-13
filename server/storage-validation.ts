@@ -1,42 +1,11 @@
 import { calculateRemaining } from '../src/domain/availability.ts'
 import { validateBookingRequest } from '../src/domain/validation.ts'
-import type { Booking, Category, Item } from '../src/models/types.ts'
+import { categories, isId, isItem, isRecord } from '../src/domain/catalog.ts'
+import type { Booking, Item } from '../src/models/types.ts'
 
 export interface StoredData {
   items: Item[]
   bookings: Booking[]
-}
-
-const categories: Category[] = ['courtyards', 'embankments', 'industrial']
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
-
-function isId(value: unknown): value is string {
-  return typeof value === 'string' && value.trim().length > 0
-}
-
-function isItem(value: unknown): value is Item {
-  if (!isRecord(value) || Object.keys(value).length !== 6) return false
-  const { id, title, category, description, feature, capacity } = value
-  return (
-    isId(id) &&
-    typeof title === 'string' &&
-    title.trim().length >= 3 &&
-    title.trim().length <= 80 &&
-    categories.some((key) => key === category) &&
-    typeof description === 'string' &&
-    description.length >= 40 &&
-    description.length <= 400 &&
-    typeof feature === 'string' &&
-    feature.trim().length > 0 &&
-    feature.length <= 80 &&
-    typeof capacity === 'number' &&
-    Number.isInteger(capacity) &&
-    capacity >= 3 &&
-    capacity <= 20
-  )
 }
 
 function isBooking(value: unknown): value is Booking {
