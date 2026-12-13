@@ -1,4 +1,5 @@
-import type { CancelBookingRequest, CreateBookingRequest } from '../models/types'
+import type { Booking, CancelBookingRequest, CreateBookingRequest } from '../models/types'
+import { isId, isRecord } from './catalog.ts'
 
 const maxQuantity = 5
 const bookingFields = ['itemId', 'name', 'email', 'quantity', 'comment']
@@ -6,10 +7,6 @@ const bookingFields = ['itemId', 'name', 'email', 'quantity', 'comment']
 type BookingValidation =
   | { ok: true; value: Required<CreateBookingRequest> }
   | { ok: false; field: keyof CreateBookingRequest | null; message: string }
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
 
 export function isValidQuantity(value: unknown): value is number {
   return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= maxQuantity
@@ -68,4 +65,20 @@ export function validateBookingRequest(input: unknown): BookingValidation {
 
 export function isCancelBookingRequest(input: unknown): input is CancelBookingRequest {
   return isRecord(input) && Object.keys(input).length === 1 && input.status === 'cancelled'
+}
+
+export function isBooking(value: unknown): value is Booking {
+  if (!isRecord(value)) return false
+  const { id, status, createdAt, ...fields } = value
+  if (!isId(id) || (status !== 'active' && status !== 'cancelled')) return false
+  if (typeof createdAt !== 'string' || !Number.isFinite(Date.parse(createdAt))) return false
+  if (new Date(createdAt).toISOString() !== createdAt) return false
+
+  const result = validateBookingRequest(fields)
+  return (
+    result.ok &&
+    fields.name === result.value.name &&
+    fields.email === result.value.email &&
+    fields.comment === result.value.comment
+  )
 }

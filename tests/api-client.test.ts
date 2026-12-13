@@ -1,24 +1,25 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import items from '../data/items.json'
-import { getItems } from '../src/api/client'
+import { createBooking, getBookings, getItems, matchesRequest } from '../src/api/client'
 
 const walk = { ...items[0], remaining: 2 }
 const transport = vi.fn<typeof fetch>()
 
+beforeEach(() => {
+  vi.stubGlobal('fetch', transport)
+})
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+  transport.mockReset()
+})
+
 describe('U4. Загрузка каталога', () => {
-  beforeEach(() => {
-    vi.stubGlobal('fetch', transport)
-  })
-
-  afterEach(() => {
-    vi.unstubAllGlobals()
-    transport.mockReset()
-  })
-
   it('запрашивает каталог и сохраняет полученный остаток мест', async () => {
     transport.mockResolvedValueOnce(Response.json([walk]))
     await expect(getItems()).resolves.toEqual([walk])
     expect(transport).toHaveBeenCalledWith('/api/items', {
+      signal: expect.any(AbortSignal),
       headers: { Accept: 'application/json' },
     })
   })
@@ -65,5 +66,75 @@ describe('U4. Загрузка каталога', () => {
   ])('отклоняет нарушение контракта, случай %#', async ({ data }) => {
     transport.mockResolvedValueOnce(Response.json(data))
     await expect(getItems()).rejects.toMatchObject({ code: 'INVALID_RESPONSE' })
+  })
+})
+
+describe('Создание заявки', () => {
+  const request = {
+    itemId: 'item-a',
+    name: 'Иван',
+    email: 'ivan@example.org',
+    quantity: 2,
+    comment: '<b>пример</b>',
+  }
+  const booking = {
+    ...request,
+    status: 'active',
+    id: 'booking-1',
+    createdAt: '2026-12-13T12:00:00.000Z',
+  }
+
+  it('отправляет JSON и возвращает подтверждённую заявку', async () => {
+    transport.mockResolvedValueOnce(Response.json(booking, { status: 201 }))
+    await expect(createBooking(request)).resolves.toEqual(booking)
+    expect(transport).toHaveBeenCalledWith(
+      '/api/bookings',
+      expect.objectContaining({
+        method: 'POST',
+        headers: expect.objectContaining({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify(request),
+      }),
+    )
+  })
+
+  it.each([
+    { status: 200, body: booking },
+    { status: 201, body: {} },
+    { status: 201, body: { ...booking, status: 'cancelled' } },
+    { status: 201, body: { ...booking, itemId: 'item-b' } },
+    { status: 201, body: { ...booking, quantity: 3 } },
+  ])('не подтверждает некорректный ответ, случай %#', async ({ status, body }) => {
+    transport.mockResolvedValueOnce(Response.json(body, { status }))
+    await expect(createBooking(request)).rejects.toMatchObject({ code: 'INVALID_RESPONSE' })
+    expect(transport).toHaveBeenCalledTimes(1)
+  })
+
+  it('передаёт отказ при нехватке мест', async () => {
+    const error = { code: 'CAPACITY_EXCEEDED', message: 'Недостаточно мест.' }
+    transport.mockResolvedValueOnce(Response.json({ error }, { status: 409 }))
+    await expect(createBooking(request)).rejects.toMatchObject({ ...error, status: 409 })
+    expect(transport).toHaveBeenCalledTimes(1)
+  })
+
+  it('не повторяет POST после потери связи', async () => {
+    transport.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+    await expect(createBooking(request)).rejects.toMatchObject({ code: 'NETWORK_ERROR' })
+    expect(transport).toHaveBeenCalledTimes(1)
+  })
+
+  it('проверяет активные заявки после потери ответа только через GET', async () => {
+    transport.mockResolvedValueOnce(
+      Response.json([{ ...booking, id: 'old', status: 'cancelled' }, booking]),
+    )
+    const results = await getBookings()
+    expect(results.filter((entry) => matchesRequest(entry, request))).toEqual([booking])
+    expect(transport).toHaveBeenCalledTimes(1)
+    expect(transport.mock.calls[0][0]).toBe('/api/bookings')
+    expect(transport.mock.calls[0][1]?.method ?? 'GET').toBe('GET')
+  })
+
+  it('отклоняет список с некорректной заявкой', async () => {
+    transport.mockResolvedValueOnce(Response.json([booking, { ...booking, quantity: '2' }]))
+    await expect(getBookings()).rejects.toMatchObject({ code: 'INVALID_RESPONSE' })
   })
 })

@@ -1,0 +1,171 @@
+import { ApiError, createBooking, getBookings, matchesRequest } from '../api/client'
+import type { CreateBookingRequest } from '../models/types'
+import { validateBookingForm } from '../domain/validation'
+import { find } from './dom'
+import { places } from './walk-format'
+
+export function bindBookingForm(
+  form: HTMLFormElement,
+  details: HTMLDialogElement,
+  refresh: () => Promise<boolean>,
+) {
+  const itemId = find<HTMLInputElement>('[name="itemId"]', form)
+  const fields = form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('.booking__input')
+  const notice = find('.booking__notice', form)
+  const submit = find<HTMLButtonElement>('[type="submit"]', form)
+  const reset = find<HTMLButtonElement>('[type="reset"]', form)
+  const retry = find<HTMLButtonElement>('[data-testid="retry-refresh"]', form)
+  const check = find<HTMLButtonElement>('[data-testid="check-booking"]', form)
+  const close = find<HTMLButtonElement>('.panel__close', details)
+  let busy = false
+  let selectedId = ''
+  let unconfirmed: CreateBookingRequest | undefined
+
+  function notify(state: 'loading' | 'success' | 'error', message: string) {
+    notice.dataset.state = state
+    notice.textContent = message
+  }
+
+  function setBusy(value: boolean) {
+    busy = value
+    form.setAttribute('aria-busy', String(value))
+    for (const button of [submit, reset, retry, check, close]) button.disabled = value
+    for (const field of fields) field.readOnly = value
+  }
+
+  function fieldError(name: string, message: string) {
+    const field = find(`[name="${name}"]`, form)
+    find(`#${name}-error`, form).textContent = message
+    if (message) {
+      field.setAttribute('aria-invalid', 'true')
+      field.focus()
+    } else {
+      field.removeAttribute('aria-invalid')
+    }
+  }
+
+  function clearMessages() {
+    for (const field of fields) fieldError(field.name, '')
+    notice.textContent = ''
+    retry.hidden = true
+    check.hidden = true
+    unconfirmed = undefined
+  }
+
+  function setWalk(id = '') {
+    if (selectedId !== id) clearMessages()
+    selectedId = id
+    itemId.value = id
+  }
+
+  async function refreshAfterSave() {
+    notify('loading', 'Заявка сохранена. Обновление свободных мест…')
+    const updated = await refresh()
+    retry.hidden = updated
+    notify(
+      updated ? 'success' : 'error',
+      updated
+        ? 'Заявка сохранена. Количество свободных мест обновлено.'
+        : 'Заявка сохранена, но обновить остаток мест не удалось. Повторно отправлять заявку не нужно.',
+    )
+  }
+
+  async function runOnce(action: () => Promise<void>) {
+    if (busy) return
+    setBusy(true)
+    try {
+      await action()
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function send() {
+    clearMessages()
+    const result = validateBookingForm(new FormData(form))
+    if (!result.ok) {
+      if (result.field && result.field !== 'itemId') fieldError(result.field, result.message)
+      else notify('error', result.message)
+      return
+    }
+    if (result.value.itemId !== selectedId) {
+      notify('error', 'Выберите прогулку заново.')
+      return
+    }
+
+    notify('loading', 'Отправка заявки…')
+    try {
+      await createBooking(result.value)
+    } catch (error) {
+      if (error instanceof ApiError && error.status) {
+        notify('error', `HTTP ${error.status}. ${error.message}`)
+        if (error.status === 409) {
+          fieldError(
+            'quantity',
+            `Выберите меньше мест или другую прогулку. Запрошено: ${places(result.value.quantity)}.`,
+          )
+          await refresh()
+        }
+      } else {
+        unconfirmed = result.value
+        check.hidden = false
+        const reason = error instanceof ApiError ? error.message : 'Нет подтверждения от сервера.'
+        notify('error', `${reason} Перед повтором проверьте, есть ли заявка в списке.`)
+      }
+      return
+    }
+    // Сброс формы вручную снимает выбор, поэтому после успеха очищаются только поля ввода.
+    for (const field of fields) field.value = field.defaultValue
+    await refreshAfterSave()
+  }
+
+  async function checkBooking() {
+    const request = unconfirmed
+    if (!request) return
+    notify('loading', 'Проверка списка заявок…')
+    try {
+      const bookings = await getBookings()
+      const match = bookings.find((entry) => matchesRequest(entry, request))
+      if (match) {
+        const time = new Date(match.createdAt).toLocaleString('ru-RU')
+        notify(
+          'success',
+          `В списке есть активная заявка с такими же данными от ${time}. Проверьте время перед повтором.`,
+        )
+        await refresh()
+      } else {
+        notify('error', 'В списке пока нет активной заявки с такими данными.')
+      }
+    } catch {
+      notify(
+        'error',
+        'Не удалось проверить список заявок. Повторите проверку после восстановления связи.',
+      )
+    }
+  }
+
+  form.addEventListener('submit', (event) => {
+    event.preventDefault()
+    void runOnce(send)
+  })
+  form.addEventListener('reset', (event) => {
+    if (busy) event.preventDefault()
+  })
+  details.addEventListener('cancel', (event) => {
+    if (busy) event.preventDefault()
+  })
+  for (const field of fields) {
+    field.addEventListener('input', () => {
+      fieldError(field.name, '')
+      if (retry.hidden && check.hidden) notice.textContent = ''
+    })
+  }
+  retry.addEventListener('click', () => void runOnce(refreshAfterSave))
+  check.addEventListener('click', () => void runOnce(checkBooking))
+  return {
+    setWalk,
+    get busy() {
+      return busy
+    },
+  }
+}

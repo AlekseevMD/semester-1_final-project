@@ -1,27 +1,11 @@
 import { calculateRemaining } from '../src/domain/availability.ts'
-import { validateBookingRequest } from '../src/domain/validation.ts'
-import { categories, isId, isItem, isRecord } from '../src/domain/catalog.ts'
+import { isBooking } from '../src/domain/validation.ts'
+import { categories, isItem, isRecord } from '../src/domain/catalog.ts'
 import type { Booking, Item } from '../src/models/types.ts'
 
 export interface StoredData {
   items: Item[]
   bookings: Booking[]
-}
-
-function isBooking(value: unknown): value is Booking {
-  if (!isRecord(value)) return false
-  const { id, status, createdAt, ...fields } = value
-  if (!isId(id) || (status !== 'active' && status !== 'cancelled')) return false
-  if (typeof createdAt !== 'string' || !Number.isFinite(Date.parse(createdAt))) return false
-  if (new Date(createdAt).toISOString() !== createdAt) return false
-
-  const result = validateBookingRequest(fields)
-  return (
-    result.ok &&
-    fields.name === result.value.name &&
-    fields.email === result.value.email &&
-    fields.comment === result.value.comment
-  )
 }
 
 export function isStoredData(value: unknown): value is StoredData {

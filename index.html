@@ -186,7 +186,7 @@
           </div>
           <p class="panel__description" data-testid="details-description"></p>
         </section>
-        <form class="booking" data-testid="booking-form" aria-labelledby="booking-title">
+        <form class="booking" data-testid="booking-form" aria-labelledby="booking-title" novalidate>
           <h2 id="booking-title">Бронирование</h2>
           <p class="booking__walk" data-testid="booking-walk"></p>
           <input type="hidden" name="itemId" />
@@ -201,7 +201,9 @@
               maxlength="60"
               autocomplete="name"
               data-testid="name"
+              aria-describedby="name-error"
             />
+            <span class="booking__error" id="name-error" data-testid="name-error"></span>
           </label>
           <label class="booking__field"
             >Электронная почта
@@ -213,17 +215,23 @@
               maxlength="120"
               autocomplete="email"
               data-testid="email"
+              aria-describedby="email-error"
             />
+            <span class="booking__error" id="email-error" data-testid="email-error"></span>
           </label>
           <label class="booking__field"
-            >Количество мест
-            <select class="booking__input" name="quantity" data-testid="quantity">
-              <option>1</option>
-              <option>2</option>
-              <option>3</option>
-              <option>4</option>
-              <option>5</option>
-            </select>
+            >Количество мест (от 1 до 5)
+            <input
+              class="booking__input"
+              name="quantity"
+              type="text"
+              inputmode="numeric"
+              required
+              value="1"
+              data-testid="quantity"
+              aria-describedby="quantity-error"
+            />
+            <span class="booking__error" id="quantity-error" data-testid="quantity-error"></span>
           </label>
           <label class="booking__field"
             >Комментарий (необязательно)
@@ -233,14 +241,18 @@
               rows="2"
               maxlength="200"
               data-testid="comment"
+              aria-describedby="comment-error"
             ></textarea>
+            <span class="booking__error" id="comment-error" data-testid="comment-error"></span>
           </label>
-          <p class="booking__notice" role="status" data-testid="booking-status">
-            Предпросмотр формы. Отправка заявок пока недоступна.
-          </p>
-          <button class="button" type="submit" disabled data-testid="submit-booking">
-            Забронировать
+          <p class="booking__notice" role="status" data-testid="booking-status"></p>
+          <button class="booking__reset" type="button" hidden data-testid="check-booking">
+            Проверить по списку заявок
           </button>
+          <button class="booking__reset" type="button" hidden data-testid="retry-refresh">
+            Обновить остаток мест
+          </button>
+          <button class="button" type="submit" data-testid="submit-booking">Забронировать</button>
           <button class="booking__reset" type="reset" data-testid="clear-form">
             Очистить форму
           </button>

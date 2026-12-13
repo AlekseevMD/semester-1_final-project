@@ -3,6 +3,7 @@ import './components/item-card'
 import { ApiError, getItems } from './api/client'
 import { categories } from './domain/catalog'
 import type { ItemWithRemaining } from './models/types'
+import { bindBookingForm } from './ui/booking-form'
 import { CatalogController } from './ui/controller'
 import { find } from './ui/dom'
 import { categoryNames, places } from './ui/walk-format'
@@ -19,6 +20,8 @@ const search = find<HTMLInputElement>('.search__input')
 const filters = document.querySelectorAll<HTMLButtonElement>('[data-category]')
 const details = find<HTMLDialogElement>('#details')
 const form = find<HTMLFormElement>('.booking')
+const booking = bindBookingForm(form, details, loadCatalog)
+let catalogRequest = 0
 
 function renderSelection(): void {
   const walk = catalog.selected
@@ -28,7 +31,7 @@ function renderSelection(): void {
   selection.hidden = !walk
   find('.selection__title').textContent = walk?.title ?? ''
   find('.booking__walk').textContent = walk?.title ?? ''
-  find<HTMLInputElement>('[name="itemId"]', form).value = walk?.id ?? ''
+  booking.setWalk(walk?.id)
   if (!walk) {
     details.close()
     return
@@ -73,14 +76,15 @@ function updateCatalog(): void {
     visible.size === 0 || (!catalog.query && catalog.category === 'all')
 }
 
-async function loadCatalog(): Promise<void> {
-  if (reload.disabled) return
+async function loadCatalog(): Promise<boolean> {
+  const request = ++catalogRequest
   reload.disabled = true
   grid.setAttribute('aria-busy', 'true')
   status.dataset.state = 'loading'
   status.textContent = entries.length ? 'Обновление маршрутов…' : 'Загрузка маршрутов…'
   try {
     const walks = await getItems()
+    if (request !== catalogRequest) return false
     const previous = catalog.selected
     catalog.replace(walks)
     entries = walks.map(createEntry)
@@ -94,7 +98,9 @@ async function loadCatalog(): Promise<void> {
       status.textContent += ' Выбранная прогулка больше недоступна. Данные формы сохранены.'
     }
     reload.textContent = 'Обновить'
+    return true
   } catch (error) {
+    if (request !== catalogRequest) return false
     const reason = error instanceof ApiError ? error.message : 'Не удалось загрузить маршруты.'
     const http = error instanceof ApiError && error.status ? `HTTP ${error.status}. ` : ''
     const warning = entries.length
@@ -103,9 +109,12 @@ async function loadCatalog(): Promise<void> {
     status.dataset.state = 'error'
     status.textContent = http + reason + warning
     reload.textContent = 'Повторить'
+    return false
   } finally {
-    grid.setAttribute('aria-busy', 'false')
-    reload.disabled = false
+    if (request === catalogRequest) {
+      grid.setAttribute('aria-busy', 'false')
+      reload.disabled = false
+    }
   }
 }
 
@@ -147,8 +156,8 @@ for (const dialog of document.querySelectorAll('dialog')) {
   find('.panel__close', dialog).addEventListener('click', () => dialog.close())
 }
 find('#bookings a').addEventListener('click', () => find<HTMLDialogElement>('#bookings').close())
-form.addEventListener('submit', (event) => event.preventDefault())
 form.addEventListener('reset', () => {
+  if (booking.busy) return
   catalog.clearSelection()
   renderSelection()
   search.focus()

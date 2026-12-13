@@ -561,7 +561,32 @@ body:has(dialog[open]) {
 }
 
 .booking__notice {
-  color: var(--muted);
+  color: var(--pine);
+  background: var(--mint);
+  border-radius: 0.7rem;
+  padding: var(--space-s);
+}
+
+.booking__error,
+.booking__notice[data-state='error'] {
+  color: #862e10;
+}
+
+.booking__error:empty,
+.booking__notice:empty {
+  display: none;
+}
+
+.booking__notice[data-state='error'] {
+  background: #ffede4;
+}
+
+.booking__input[aria-invalid='true'] {
+  border-color: #ac3b14;
+}
+
+.booking[aria-busy='true'] .button {
+  cursor: wait;
 }
 
 .booking__reset {
