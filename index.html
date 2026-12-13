@@ -252,7 +252,7 @@
             Проверить по списку заявок
           </button>
           <button class="booking__reset" type="button" hidden data-testid="retry-refresh">
-            Обновить остаток мест
+            Обновить заявки и остаток мест
           </button>
           <button class="button" type="submit" data-testid="submit-booking">Забронировать</button>
           <button class="button button--outline" type="button" data-testid="save-draft">
@@ -269,15 +269,45 @@
         </form>
       </div>
     </dialog>
-    <dialog class="panel" id="bookings" aria-labelledby="bookings-title">
+    <dialog
+      class="panel bookings"
+      id="bookings"
+      aria-labelledby="bookings-title"
+      data-testid="bookings-dialog"
+    >
       <button class="panel__close" type="button" aria-label="Закрыть заявки" autofocus>
         <svg class="icon" aria-hidden="true"><use href="#cross" /></svg>
       </button>
-      <h2 id="bookings-title">Заявки</h2>
-      <ul class="panel__list" data-testid="bookings-list"></ul>
-      <p class="panel__text" role="status">Здесь появятся бронирования участников клуба.</p>
+      <div class="bookings__heading">
+        <h2 id="bookings-title">Заявки</h2>
+        <button type="button" class="bookings__refresh" data-testid="reload-bookings">
+          Обновить
+        </button>
+      </div>
+      <p class="bookings__hint">Общий список участников клуба. Сначала показаны новые заявки.</p>
+      <p class="bookings__status" role="status" tabindex="-1" data-testid="bookings-status"></p>
+      <ul class="bookings__list" data-testid="bookings-list"></ul>
       <a class="button" href="#catalog">К маршрутам</a>
     </dialog>
+    <template id="booking-row">
+      <li class="reservation" data-testid="booking-row">
+        <div class="reservation__line">
+          <h3 class="reservation__title" data-testid="booking-title"></h3>
+          <span class="reservation__status" data-testid="booking-state"></span>
+        </div>
+        <p class="reservation__person">
+          <span data-testid="booking-name"></span> ·
+          <strong data-testid="booking-quantity"></strong>
+        </p>
+        <p class="reservation__comment" data-testid="booking-comment"></p>
+        <div class="reservation__line">
+          <time class="reservation__time" data-testid="booking-created"></time>
+          <button type="button" class="reservation__cancel" data-testid="cancel-booking">
+            Отменить заявку
+          </button>
+        </div>
+      </li>
+    </template>
     <dialog class="panel" id="about" aria-labelledby="about-title">
       <button class="panel__close" type="button" aria-label="Закрыть информацию о клубе" autofocus>
         <svg class="icon" aria-hidden="true"><use href="#cross" /></svg>

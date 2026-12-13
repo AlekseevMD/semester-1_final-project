@@ -58,8 +58,24 @@ export async function getItems(): Promise<ItemWithRemaining[]> {
 
 export async function getBookings(): Promise<Booking[]> {
   const data = await requestJson('/api/bookings')
-  if (!Array.isArray(data) || !data.every(isBooking)) {
+  if (
+    !Array.isArray(data) ||
+    !data.every(isBooking) ||
+    new Set(data.map((booking) => booking.id)).size !== data.length
+  ) {
     throw new ApiError('INVALID_RESPONSE', 'Сервер вернул некорректный список заявок.')
+  }
+  return data
+}
+
+export async function cancelBooking(id: string): Promise<Booking> {
+  const data = await requestJson(`/api/bookings/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ status: 'cancelled' }),
+  })
+  if (!isBooking(data) || data.id !== id || data.status !== 'cancelled') {
+    throw new ApiError('INVALID_RESPONSE', 'Сервер не подтвердил отмену заявки.')
   }
   return data
 }

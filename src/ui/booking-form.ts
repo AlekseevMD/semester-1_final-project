@@ -1,5 +1,5 @@
 import { ApiError, createBooking, getBookings, matchesRequest } from '../api/client'
-import type { CreateBookingRequest } from '../models/types'
+import type { Booking, CreateBookingRequest } from '../models/types'
 import { validateBookingForm } from '../domain/validation'
 import { draftStorage, isDraft } from '../storage/draft'
 import { find } from './dom'
@@ -9,6 +9,7 @@ export function bindBookingForm(
   form: HTMLFormElement,
   details: HTMLDialogElement,
   refresh: () => Promise<boolean>,
+  refreshBookings: (created?: Booking) => Promise<string>,
 ) {
   const itemId = find<HTMLInputElement>('[name="itemId"]', form)
   const fields = form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('.booking__input')
@@ -105,15 +106,15 @@ export function bindBookingForm(
     if (saved) draftStatus.textContent = ''
   })
 
-  async function refreshAfterSave() {
-    notify('loading', 'Заявка сохранена. Обновление свободных мест…')
-    const updated = await refresh()
-    retry.hidden = updated
+  async function refreshAfterSave(created?: Booking) {
+    notify('loading', 'Заявка сохранена. Обновление списка и свободных мест…')
+    const problem = await refreshBookings(created)
+    retry.hidden = !problem
     notify(
-      updated ? 'success' : 'error',
-      updated
-        ? 'Заявка сохранена. Количество свободных мест обновлено.'
-        : 'Заявка сохранена, но обновить остаток мест не удалось. Повторно отправлять заявку не нужно.',
+      problem ? 'error' : 'success',
+      problem
+        ? `Заявка сохранена. ${problem} Повторно отправлять заявку не нужно.`
+        : 'Заявка сохранена. Список и количество свободных мест обновлены.',
     )
   }
 
@@ -141,8 +142,9 @@ export function bindBookingForm(
     }
 
     notify('loading', 'Отправка заявки…')
+    let created: Booking
     try {
-      await createBooking(result.value)
+      created = await createBooking(result.value)
     } catch (error) {
       if (error instanceof ApiError && error.status) {
         notify('error', `HTTP ${error.status}. ${error.message}`)
@@ -164,7 +166,7 @@ export function bindBookingForm(
     // Сброс формы вручную снимает выбор, поэтому после успеха очищаются только поля ввода.
     for (const field of fields) field.value = field.defaultValue
     removeDraft()
-    await refreshAfterSave()
+    await refreshAfterSave(created)
   }
 
   async function checkBooking() {

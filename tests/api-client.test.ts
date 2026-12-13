@@ -1,6 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import items from '../data/items.json'
-import { createBooking, getBookings, getItems, matchesRequest } from '../src/api/client'
+import {
+  cancelBooking,
+  createBooking,
+  getBookings,
+  getItems,
+  matchesRequest,
+} from '../src/api/client'
 
 const walk = { ...items[0], remaining: 2 }
 const transport = vi.fn<typeof fetch>()
@@ -135,6 +141,57 @@ describe('Создание заявки', () => {
 
   it('отклоняет список с некорректной заявкой', async () => {
     transport.mockResolvedValueOnce(Response.json([booking, { ...booking, quantity: '2' }]))
+    await expect(getBookings()).rejects.toMatchObject({ code: 'INVALID_RESPONSE' })
+  })
+})
+
+describe('Список и отмена заявок', () => {
+  const cancelled = {
+    id: 'a/b',
+    itemId: 'item-a',
+    name: 'Иван',
+    email: 'ivan@example.org',
+    quantity: 4,
+    status: 'cancelled',
+    comment: '<b>пример</b>',
+    createdAt: '2026-12-13T12:00:00.000Z',
+  }
+
+  it('отправляет только новый статус и кодирует id заявки', async () => {
+    transport.mockResolvedValueOnce(Response.json(cancelled))
+    await expect(cancelBooking(cancelled.id)).resolves.toEqual(cancelled)
+    expect(transport).toHaveBeenCalledWith(
+      '/api/bookings/a%2Fb',
+      expect.objectContaining({
+        method: 'PATCH',
+        headers: expect.objectContaining({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ status: 'cancelled' }),
+      }),
+    )
+  })
+
+  it.each([{ status: 'active' }, { id: 'another' }, { quantity: 0 }])(
+    'проверяет ответ на отмену, случай %#',
+    async (changes) => {
+      transport.mockResolvedValueOnce(Response.json({ ...cancelled, ...changes }))
+      await expect(cancelBooking(cancelled.id)).rejects.toMatchObject({ code: 'INVALID_RESPONSE' })
+    },
+  )
+
+  it('передаёт HTTP-ошибку при отсутствии записи', async () => {
+    const error = { code: 'NOT_FOUND', message: 'Заявка не найдена.' }
+    transport.mockResolvedValueOnce(Response.json({ error }, { status: 404 }))
+    await expect(cancelBooking(cancelled.id)).rejects.toMatchObject({ ...error, status: 404 })
+  })
+
+  it('не повторяет PATCH автоматически при потере соединения', async () => {
+    transport.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+    await expect(cancelBooking(cancelled.id)).rejects.toMatchObject({ code: 'NETWORK_ERROR' })
+    expect(transport).toHaveBeenCalledTimes(1)
+  })
+
+  it('отклоняет повторяющиеся идентификаторы', async () => {
+    transport.mockResolvedValueOnce(Response.json([cancelled, cancelled]))
     await expect(getBookings()).rejects.toMatchObject({ code: 'INVALID_RESPONSE' })
   })
 })

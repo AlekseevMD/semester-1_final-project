@@ -5,6 +5,7 @@ import { categories } from './domain/catalog'
 import type { ItemWithRemaining } from './models/types'
 import { filterStorage } from './storage/filters'
 import { bindBookingForm } from './ui/booking-form'
+import { bindBookings } from './ui/bookings'
 import { CatalogController } from './ui/controller'
 import { find } from './ui/dom'
 import { categoryNames, places } from './ui/walk-format'
@@ -23,7 +24,11 @@ const filterStatus = find('[data-testid="filters-status"]')
 const draftStatus = find('[data-testid="draft-status"]')
 const details = find<HTMLDialogElement>('#details')
 const form = find<HTMLFormElement>('.booking')
-const booking = bindBookingForm(form, details, loadCatalog)
+const refreshBookings = bindBookings(
+  (id) => entries.find(({ card }) => card.item?.id === id)?.card.item?.title ?? `Прогулка ${id}`,
+  loadCatalog,
+)
+const booking = bindBookingForm(form, details, loadCatalog, refreshBookings)
 let pendingDraftId = booking.restoreDraft()
 let catalogRequest = 0
 
@@ -191,15 +196,12 @@ void loadCatalog()
 
 featured.addEventListener('click', () => showWalk('item-e'))
 
-for (const button of document.querySelectorAll<HTMLButtonElement>('[data-open]')) {
-  button.addEventListener('click', () =>
-    find<HTMLDialogElement>(`#${button.dataset.open}`).showModal(),
-  )
-}
+find('[data-open="about"]').addEventListener('click', () =>
+  find<HTMLDialogElement>('#about').showModal(),
+)
 for (const dialog of document.querySelectorAll('dialog')) {
   find('.panel__close', dialog).addEventListener('click', () => dialog.close())
 }
-find('#bookings a').addEventListener('click', () => find<HTMLDialogElement>('#bookings').close())
 form.addEventListener('reset', () => {
   if (booking.busy) return
   catalog.clearSelection()
