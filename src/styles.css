@@ -392,6 +392,13 @@ h2 {
   color: #fff;
 }
 
+.filters__reset {
+  padding: var(--space-xs);
+  color: var(--pine);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
 .selection:not([hidden]) {
   display: flex;
   align-items: center;
@@ -495,6 +502,7 @@ body:has(dialog[open]) {
 
 .panel--walk {
   width: min(56rem, 100% - 2rem);
+  overflow-wrap: anywhere;
 }
 
 .panel__layout {
@@ -516,10 +524,6 @@ body:has(dialog[open]) {
 .booking__walk {
   color: var(--pine);
   font-weight: 600;
-}
-
-.panel--walk {
-  overflow-wrap: anywhere;
 }
 
 .panel__facts {

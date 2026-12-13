@@ -136,10 +136,21 @@
           >
             Индустриальные маршруты
           </button>
+          <button type="button" class="filters__reset" data-testid="clear-filters" hidden>
+            Сбросить фильтры
+          </button>
         </div>
-        <button type="button" class="selection" aria-haspopup="dialog" data-testid="selected-walk" hidden>
+        <button
+          type="button"
+          class="selection"
+          aria-haspopup="dialog"
+          data-testid="selected-walk"
+          hidden
+        >
           <span>Выбрано: <strong class="selection__title"></strong></span>
-          <span class="selection__action">К форме <svg class="icon" aria-hidden="true"><use href="#arrow" /></svg></span>
+          <span class="selection__action"
+            >К форме <svg class="icon" aria-hidden="true"><use href="#arrow" /></svg
+          ></span>
         </button>
         <noscript>Для просмотра маршрутов включите JavaScript.</noscript>
         <p class="catalog__status" data-testid="catalog-status" role="status"></p>
