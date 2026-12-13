@@ -560,6 +560,11 @@ body:has(dialog[open]) {
   resize: vertical;
 }
 
+.booking__hint {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
 .booking__notice {
   color: var(--pine);
   background: var(--mint);

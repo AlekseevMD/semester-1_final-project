@@ -140,6 +140,8 @@
             Сбросить фильтры
           </button>
         </div>
+        <p class="catalog__status" role="status" data-testid="filters-status"></p>
+        <p class="catalog__status" role="status" data-testid="draft-status"></p>
         <button
           type="button"
           class="selection"
@@ -253,6 +255,14 @@
             Обновить остаток мест
           </button>
           <button class="button" type="submit" data-testid="submit-booking">Забронировать</button>
+          <button class="button button--outline" type="button" data-testid="save-draft">
+            Сохранить черновик
+          </button>
+          <p class="booking__hint">
+            Черновик останется в этом браузере после закрытия вкладки. Места он не занимает. Поиск и
+            категория сохраняются только до закрытия вкладки.
+          </p>
+          <p class="booking__notice" role="status" data-testid="draft-feedback"></p>
           <button class="booking__reset" type="reset" data-testid="clear-form">
             Очистить форму
           </button>

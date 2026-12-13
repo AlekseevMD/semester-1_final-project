@@ -1,6 +1,7 @@
 import { ApiError, createBooking, getBookings, matchesRequest } from '../api/client'
 import type { CreateBookingRequest } from '../models/types'
 import { validateBookingForm } from '../domain/validation'
+import { draftStorage, isDraft } from '../storage/draft'
 import { find } from './dom'
 import { places } from './walk-format'
 
@@ -14,6 +15,9 @@ export function bindBookingForm(
   const notice = find('.booking__notice', form)
   const submit = find<HTMLButtonElement>('[type="submit"]', form)
   const reset = find<HTMLButtonElement>('[type="reset"]', form)
+  const saveDraft = find<HTMLButtonElement>('[data-testid="save-draft"]', form)
+  const feedback = find('[data-testid="draft-feedback"]', form)
+  const draftStatus = find('[data-testid="draft-status"]')
   const retry = find<HTMLButtonElement>('[data-testid="retry-refresh"]', form)
   const check = find<HTMLButtonElement>('[data-testid="check-booking"]', form)
   const close = find<HTMLButtonElement>('.panel__close', details)
@@ -29,7 +33,7 @@ export function bindBookingForm(
   function setBusy(value: boolean) {
     busy = value
     form.setAttribute('aria-busy', String(value))
-    for (const button of [submit, reset, retry, check, close]) button.disabled = value
+    for (const button of [submit, reset, retry, check, close, saveDraft]) button.disabled = value
     for (const field of fields) field.readOnly = value
   }
 
@@ -53,10 +57,53 @@ export function bindBookingForm(
   }
 
   function setWalk(id = '') {
-    if (selectedId !== id) clearMessages()
+    if (selectedId !== id) {
+      clearMessages()
+      feedback.textContent = ''
+    }
     selectedId = id
     itemId.value = id
   }
+
+  function restoreDraft(): string | undefined {
+    const result = draftStorage.read()
+    if (!result.ok) {
+      draftStatus.dataset.state = 'error'
+      draftStatus.textContent =
+        result.reason === 'invalid'
+          ? 'Черновик повреждён. Заполните форму заново.'
+          : 'Браузер не разрешил прочитать черновик. Бронирование доступно.'
+      return
+    }
+    const draft = result.value
+    if (!draft) return
+    for (const name of ['name', 'email', 'quantity', 'comment'] as const) {
+      find<HTMLInputElement | HTMLTextAreaElement>(`[name="${name}"]`, form).value = draft[name]
+    }
+    return draft.itemId
+  }
+
+  function removeDraft() {
+    const removed = draftStorage.remove()
+    const message = removed
+      ? ''
+      : 'Не удалось удалить черновик из браузера. При перезагрузке он может появиться снова.'
+    for (const target of [draftStatus, feedback]) {
+      target.dataset.state = 'error'
+      target.textContent = message
+    }
+  }
+
+  saveDraft.addEventListener('click', () => {
+    if (busy) return
+    const draft = Object.fromEntries(new FormData(form))
+    const saved = isDraft(draft) && draft.itemId === selectedId && draftStorage.save(draft)
+    feedback.dataset.state = saved ? 'success' : 'error'
+    feedback.textContent = saved
+      ? 'Черновик сохранён в этом браузере.'
+      : 'Не удалось сохранить черновик. Проверьте доступ к хранилищу и свободное место.'
+    if (saved) draftStatus.textContent = ''
+  })
 
   async function refreshAfterSave() {
     notify('loading', 'Заявка сохранена. Обновление свободных мест…')
@@ -116,6 +163,7 @@ export function bindBookingForm(
     }
     // Сброс формы вручную снимает выбор, поэтому после успеха очищаются только поля ввода.
     for (const field of fields) field.value = field.defaultValue
+    removeDraft()
     await refreshAfterSave()
   }
 
@@ -150,12 +198,14 @@ export function bindBookingForm(
   })
   form.addEventListener('reset', (event) => {
     if (busy) event.preventDefault()
+    else removeDraft()
   })
   details.addEventListener('cancel', (event) => {
     if (busy) event.preventDefault()
   })
   for (const field of fields) {
     field.addEventListener('input', () => {
+      feedback.textContent = ''
       fieldError(field.name, '')
       if (retry.hidden && check.hidden) notice.textContent = ''
     })
@@ -164,6 +214,7 @@ export function bindBookingForm(
   check.addEventListener('click', () => void runOnce(checkBooking))
   return {
     setWalk,
+    restoreDraft,
     get busy() {
       return busy
     },
