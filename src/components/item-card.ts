@@ -16,14 +16,14 @@ declare global {
   }
 
   interface HTMLElementEventMap {
-    'walk-select': CustomEvent<{ id: string }>
+    'defense-select': CustomEvent<{ id: string }>
   }
 }
 
 /**
  * <item-card> принимает прогулку через свойство item до или после подключения к DOM.
  * При изменении остатка присвойте item обновлённый объект.
- * Выбор мышью или клавиатурой вызывает всплывающее событие walk-select с detail.id.
+ * Выбор мышью или клавиатурой вызывает всплывающее событие defense-select с detail.id.
  */
 export class ItemCard extends HTMLElement {
   private readonly root = this.attachShadow({ mode: 'open' })
@@ -67,7 +67,7 @@ export class ItemCard extends HTMLElement {
   private readonly selectWalk = () => {
     if (!this.currentItem) return
     this.button.dispatchEvent(
-      new CustomEvent('walk-select', {
+      new CustomEvent('defense-select', {
         detail: { id: this.currentItem.id },
         bubbles: true,
         composed: true,

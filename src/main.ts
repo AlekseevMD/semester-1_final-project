@@ -85,7 +85,7 @@ function updateCards(walks: ItemWithRemaining[]): void {
   grid.replaceChildren(...entries.map(({ row }) => row))
 }
 
-grid.addEventListener('walk-select', (event) => showWalk(event.detail.id))
+grid.addEventListener('defense-select', (event) => showWalk(event.detail.id))
 
 function updateCatalog(): void {
   const visible = new Set(catalog.results.map((walk) => walk.id))
