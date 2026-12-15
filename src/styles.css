@@ -833,3 +833,19 @@ body:has(dialog[open]) {
     overflow-wrap: anywhere;
   }
 }
+
+@media (width <= 480px) {
+  .booking {
+    row-gap: 12px;
+    reading-flow: grid-rows;
+  }
+
+  .booking > [type='submit'],
+  .booking > [type='reset'] {
+    width: 100%;
+  }
+
+  .booking > [type='submit'] ~ :not([type='reset']) {
+    order: 1;
+  }
+}
