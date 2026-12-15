@@ -1,5 +1,5 @@
 import { ApiError, cancelBooking, getBookings } from '../api/client'
-import type { Booking } from '../models/types'
+import type { Booking, BookingStatus } from '../models/types'
 import { find } from './dom'
 import { places } from './walk-format'
 
@@ -7,6 +7,10 @@ const dateFormat = new Intl.DateTimeFormat('ru-RU', {
   dateStyle: 'medium',
   timeStyle: 'short',
 })
+
+function statusLabel(status: BookingStatus): string {
+  return status === 'active' ? 'Действует' : 'Отменена'
+}
 
 export function bindBookings(
   titleFor: (id: string) => string,
@@ -29,7 +33,7 @@ export function bindBookings(
     const active = booking.status === 'active'
     const title = titleFor(booking.itemId)
     find('.reservation__title', row).textContent = title
-    find('.reservation__status', row).textContent = active ? 'Активна' : 'Отменена'
+    find('.reservation__status', row).textContent = statusLabel(booking.status)
     find('[data-testid="booking-name"]', row).textContent = booking.name
     find('[data-testid="booking-quantity"]', row).textContent = places(booking.quantity)
     find('.reservation__comment', row).textContent = booking.comment
