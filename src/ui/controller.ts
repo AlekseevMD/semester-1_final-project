@@ -16,7 +16,8 @@ export class CatalogController {
     return this.walks.filter(
       (walk) =>
         (this.category === 'all' || walk.category === this.category) &&
-        walk.title.toLowerCase().includes(query),
+        (walk.title.toLowerCase().includes(query) ||
+          walk.description.toLowerCase().includes(query)),
     )
   }
 
