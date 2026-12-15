@@ -25,4 +25,4 @@ export function isDraft(value: unknown): value is BookingDraft {
   )
 }
 
-export const draftStorage = storageEntry(() => window.localStorage, 'walks.draft', isDraft)
+export const draftStorage = storageEntry(() => window.localStorage, 'walks.draft:defense', isDraft)
