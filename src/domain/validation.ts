@@ -8,8 +8,8 @@ type BookingValidation =
   | { ok: true; value: Required<CreateBookingRequest> }
   | { ok: false; field: keyof CreateBookingRequest | null; message: string }
 
-export function isValidQuantity(value: unknown): value is number {
-  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= maxQuantity
+export function isValidQuantity(value: unknown, limit = maxQuantity): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= limit
 }
 
 export function canBook(quantity: unknown, remaining: number): boolean {
@@ -27,7 +27,10 @@ export function validateBookingForm(form: FormData): BookingValidation {
   })
 }
 
-export function validateBookingRequest(input: unknown): BookingValidation {
+export function validateBookingRequest(
+  input: unknown,
+  quantityLimit = maxQuantity,
+): BookingValidation {
   if (!isRecord(input) || Object.keys(input).some((key) => !bookingFields.includes(key))) {
     return { ok: false, field: null, message: 'Проверьте состав полей заявки.' }
   }
@@ -49,11 +52,11 @@ export function validateBookingRequest(input: unknown): BookingValidation {
       message: 'Введите адрес почты длиной до 120 символов в формате name@example.com.',
     }
   }
-  if (!isValidQuantity(quantity)) {
+  if (!isValidQuantity(quantity, quantityLimit)) {
     return {
       ok: false,
       field: 'quantity',
-      message: `Укажите целое число мест от 1 до ${maxQuantity}.`,
+      message: `Укажите целое число мест от 1 до ${quantityLimit}.`,
     }
   }
   if (typeof comment !== 'string' || comment.length > 200) {

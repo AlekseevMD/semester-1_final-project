@@ -105,11 +105,11 @@
               <circle cx="10.5" cy="10.5" r="7.5" />
               <path d="m16 16 5 5" />
             </svg>
-            <span class="visually-hidden">Поиск по названию прогулки</span>
+            <span class="visually-hidden">Поиск по названию или описанию прогулки</span>
             <input
               class="search__input"
               type="search"
-              placeholder="Поиск по названию"
+              placeholder="Поиск по названию или описанию"
               data-testid="search"
             />
           </label>
@@ -257,7 +257,9 @@
             <span class="booking__error" id="quantity-error" data-testid="quantity-error"></span>
           </label>
           <label class="booking__field"
-            >Комментарий (необязательно)
+            ><span
+              ><span data-testid="comment-count">Комментарий: 0 / 200</span> (необязательно)</span
+            >
             <textarea
               class="booking__input"
               name="comment"

@@ -19,6 +19,7 @@ test('S10. Отказы после успешного POST не меняют с�
     [{ body: JSON.stringify({ ...valid, quantity: '2' }) }, 400, 'VALIDATION_ERROR'],
     [{ body: JSON.stringify({ ...valid, quantity: 0 }) }, 400, 'VALIDATION_ERROR'],
     [{ body: JSON.stringify({ ...valid, quantity: 2.5 }) }, 400, 'VALIDATION_ERROR'],
+    [{ body: JSON.stringify({ ...valid, quantity: 4 }) }, 400, 'VALIDATION_ERROR'],
     [{ body: JSON.stringify({ ...valid, quantity: 6 }) }, 400, 'VALIDATION_ERROR'],
     [{ body: JSON.stringify({ ...valid, itemId: 'missing' }) }, 404, 'NOT_FOUND'],
     [{ body: '{' }, 400, 'INVALID_JSON'],
@@ -52,17 +53,29 @@ test('201 возвращает сохранённую заявку с серве
   expect(await getJson('/api/items/item-a')).toMatchObject({ remaining: 3 })
 })
 
+test('сервер принимает три места и отклоняет четыре даже при достаточном остатке', async () => {
+  const request = { ...valid, itemId: 'item-b' }
+  expect((await post({ ...request, quantity: 3 })).status).toBe(201)
+  const before = fs.readFileSync(storage.file, 'utf8')
+  const response = await post({ ...request, quantity: 4 })
+  expect(response.status).toBe(400)
+  expect(await response.json()).toEqual({
+    error: { code: 'VALIDATION_ERROR', message: 'Укажите целое число мест от 1 до 3.' },
+  })
+  expect(fs.readFileSync(storage.file, 'utf8')).toBe(before)
+  expect(await getJson('/api/items/item-b')).toMatchObject({ remaining: 5 })
+})
+
 test('принимает ровно остаток и отклоняет следующую заявку без изменения файла', async () => {
-  const first = await post({ ...valid, quantity: 4 })
+  const first = await post({ ...valid, quantity: 3 })
   expect(first.status).toBe(201)
   expect(await first.json()).toMatchObject({ comment: '' })
-  expect(await getJson('/api/items/item-a')).toMatchObject({ remaining: 1 })
-  await expectError(await post(valid), 409, 'CAPACITY_EXCEEDED')
-  expect(await getJson('/api/items/item-a')).toMatchObject({ remaining: 1 })
-  const last = { ...valid, quantity: 1 }
-  expect((await post(last)).status).toBe(201)
+  expect(await getJson('/api/items/item-a')).toMatchObject({ remaining: 2 })
+  await expectError(await post({ ...valid, quantity: 3 }), 409, 'CAPACITY_EXCEEDED')
+  expect(await getJson('/api/items/item-a')).toMatchObject({ remaining: 2 })
+  expect((await post(valid)).status).toBe(201)
   const before = fs.readFileSync(storage.file, 'utf8')
-  await expectError(await post(last), 409, 'CAPACITY_EXCEEDED')
+  await expectError(await post(valid), 409, 'CAPACITY_EXCEEDED')
   expect(fs.readFileSync(storage.file, 'utf8')).toBe(before)
   const { bookings } = storage.read()
   expect(bookings).toHaveLength(2)
@@ -71,11 +84,12 @@ test('принимает ровно остаток и отклоняет сле�
   expect(await getJson('/api/items/item-b')).toMatchObject({ remaining: 8 })
 })
 
-test('из двух одновременных заявок на пять мест проходит только одна', async () => {
-  const allSeats = { ...valid, quantity: 5 }
-  const responses = await Promise.all([post(allSeats), post(allSeats)])
+test('из двух одновременных заявок на последние три места проходит только одна', async () => {
+  expect((await post(valid)).status).toBe(201)
+  const lastSeats = { ...valid, quantity: 3 }
+  const responses = await Promise.all([post(lastSeats), post(lastSeats)])
   expect(responses.map((response) => response.status).sort()).toEqual([201, 409])
-  expect(await getJson(path)).toHaveLength(1)
+  expect(await getJson(path)).toHaveLength(2)
   expect(await getJson('/api/items/item-a')).toMatchObject({ remaining: 0 })
 })
 

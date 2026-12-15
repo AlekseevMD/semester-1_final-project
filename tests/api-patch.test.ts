@@ -37,7 +37,15 @@ async function expectRemaining(a: number, b: number) {
 
 test('S06. Повторная отмена сохраняет историю и освобождает места один раз', async () => {
   await expectRemaining(5, 8)
-  const a1 = await book('item-a', 4)
+  const a1 = {
+    ...visitor,
+    id: 'existing-booking',
+    itemId: 'item-a',
+    quantity: 4,
+    status: 'active' as const,
+    createdAt: '2026-01-01T10:00:00.000Z',
+  }
+  storage.saveBookings([a1])
   await expectRemaining(1, 8)
   const a2 = await book('item-a', 1)
   await expectRemaining(0, 8)

@@ -1,6 +1,6 @@
 import './styles.css'
 import './components/item-card'
-import { ApiError, getItems } from './api/client'
+import { getItems } from './api/client'
 import { categories } from './domain/catalog'
 import type { ItemWithRemaining } from './models/types'
 import { filterStorage } from './storage/filters'
@@ -85,7 +85,7 @@ function updateCards(walks: ItemWithRemaining[]): void {
   grid.replaceChildren(...entries.map(({ row }) => row))
 }
 
-grid.addEventListener('walk-select', (event) => showWalk(event.detail.id))
+grid.addEventListener('defense-select', (event) => showWalk(event.detail.id))
 
 function updateCatalog(): void {
   const visible = new Set(catalog.results.map((walk) => walk.id))
@@ -136,13 +136,12 @@ async function loadCatalog(): Promise<boolean> {
     return true
   } catch (error) {
     if (request !== catalogRequest) return false
-    const reason = error instanceof ApiError ? error.message : 'Не удалось загрузить маршруты.'
-    const http = error instanceof ApiError && error.status ? `HTTP ${error.status}. ` : ''
+    const reason = error instanceof Error ? error.message.trim().replace(/[.!?…]+$/, '') : ''
     const warning = entries.length
       ? ' Показаны предыдущие данные. Число мест могло измениться.'
       : ''
     status.dataset.state = 'error'
-    status.textContent = http + reason + warning
+    status.textContent = `Не удалось загрузить каталог: ${reason || 'неизвестная ошибка'}. Повторите попытку.${warning}`
     reload.textContent = 'Повторить'
     return false
   } finally {

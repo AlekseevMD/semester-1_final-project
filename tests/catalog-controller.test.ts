@@ -22,8 +22,14 @@ describe('S02. Поиск и выбор прогулки', () => {
     expect(catalog.results).toHaveLength(0)
   })
 
-  it('не ищет в описании', () => {
-    catalog.query = 'гончарной школы'
+  it('учитывает описание и категорию при поиске', () => {
+    catalog.query = '  ГОНЧАРНОЙ ШКОЛЫ  '
+    expect(catalog.results.map((walk) => walk.id)).toEqual(['item-a'])
+    catalog.category = 'embankments'
+    expect(catalog.results).toHaveLength(0)
+    catalog.query = ''
+    expect(catalog.results).toHaveLength(4)
+    catalog.query = 'несуществующее123'
     expect(catalog.results).toHaveLength(0)
   })
 

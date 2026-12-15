@@ -29,12 +29,16 @@ afterEach(() => {
 
 describe('S04. Черновик', () => {
   it('сохраняет незавершённый ввод в localStorage и удаляет только черновик', () => {
+    window.localStorage.setItem('walks.draft', 'original')
     expect(draftStorage.read()).toEqual({ ok: true, value: null })
     expect(draftStorage.save(draft)).toBe(true)
-    expect(window.sessionStorage.getItem('walks.draft')).toBeNull()
+    expect(window.sessionStorage.getItem('walks.draft:defense')).toBeNull()
+    expect(window.localStorage.getItem('walks.draft:defense')).toBe(JSON.stringify(draft))
+    expect(window.localStorage.getItem('walks.draft')).toBe('original')
     expect(draftStorage.read()).toEqual({ ok: true, value: draft })
     expect(draftStorage.remove()).toBe(true)
-    expect(window.localStorage.getItem('walks.draft')).toBeNull()
+    expect(window.localStorage.getItem('walks.draft:defense')).toBeNull()
+    expect(window.localStorage.getItem('walks.draft')).toBe('original')
     expect(window.localStorage.getItem('other')).toBe('keep')
   })
 
@@ -46,7 +50,7 @@ describe('S04. Черновик', () => {
     JSON.stringify({ ...draft, quantity: 2 }),
     JSON.stringify({ ...draft, comment: 'а'.repeat(201) }),
   ])('отклоняет повреждённый черновик, случай %#', (raw) => {
-    window.localStorage.setItem('walks.draft', raw)
+    window.localStorage.setItem('walks.draft:defense', raw)
     expect(draftStorage.read()).toEqual({ ok: false, reason: 'invalid' })
     expect(window.localStorage.getItem('other')).toBe('keep')
     expect(draftStorage.read()).toEqual({ ok: true, value: null })
