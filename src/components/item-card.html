@@ -1,0 +1,48 @@
+<article class="walk" hidden>
+  <div class="walk__media">
+    <img class="walk__photo" alt="" loading="lazy" />
+    <p class="walk__date" id="date">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="3" y="5" width="18" height="16" rx="3" />
+        <path d="M7 3v4m10-4v4M3 10h18" />
+      </svg>
+      <span></span>
+    </p>
+  </div>
+  <div class="walk__body">
+    <p class="walk__category"></p>
+    <h3 class="walk__title">
+      <button
+        class="walk__open"
+        type="button"
+        data-testid="select-walk"
+        aria-haspopup="dialog"
+        aria-describedby="date distance remaining"
+      >
+        <span></span>
+        <svg class="icon walk__arrow" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 12h16m-7-7 7 7-7 7" />
+        </svg>
+      </button>
+    </h3>
+    <div class="facts">
+      <span class="facts__item" id="distance">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="5" cy="6" r="2.5" />
+          <circle cx="19" cy="18" r="2.5" />
+          <path d="M8 6h9a3 3 0 0 1 0 6H7a3 3 0 0 0 0 6h9" />
+        </svg>
+        <span class="visually-hidden">Длина маршрута</span>
+        <span data-testid="walk-distance"></span>
+      </span>
+      <span class="facts__item" id="remaining">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="9" cy="8" r="3.5" />
+          <path d="M2 20v-1a7 5 0 0 1 14 0v1m0-15a3.5 3.5 0 0 1 0 6.5M18 15q4 1 4 5" />
+        </svg>
+        <span class="visually-hidden">Свободно</span>
+        <span data-testid="walk-remaining"></span>
+      </span>
+    </div>
+  </div>
+</article>
