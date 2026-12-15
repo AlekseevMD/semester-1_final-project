@@ -13,6 +13,8 @@ import { serveClient } from './static.ts'
 
 type Storage = ReturnType<typeof createStorage>
 
+const maxNewBookingQuantity = 3
+
 function sendJson(response: ServerResponse, status: number, body: unknown): void {
   const json = JSON.stringify(body)
   response.writeHead(status, {
@@ -31,7 +33,7 @@ function withRemaining(item: Item, bookings: readonly Booking[]): ItemWithRemain
 }
 
 function createBooking(input: unknown, response: ServerResponse, storage: Storage): void {
-  const result = validateBookingRequest(input)
+  const result = validateBookingRequest(input, maxNewBookingQuantity)
   if (!result.ok) return sendError(response, 400, 'VALIDATION_ERROR', result.message)
 
   // Между проверкой остатка и записью нет ожидания других запросов.
