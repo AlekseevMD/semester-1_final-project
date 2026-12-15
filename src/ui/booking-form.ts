@@ -13,6 +13,8 @@ export function bindBookingForm(
 ) {
   const itemId = find<HTMLInputElement>('[name="itemId"]', form)
   const fields = form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('.booking__input')
+  const comment = find<HTMLTextAreaElement>('[name="comment"]', form)
+  const commentCount = find('[data-testid="comment-count"]', form)
   const notice = find('.booking__notice', form)
   const submit = find<HTMLButtonElement>('[type="submit"]', form)
   const reset = find<HTMLButtonElement>('[type="reset"]', form)
@@ -30,6 +32,12 @@ export function bindBookingForm(
     notice.dataset.state = state
     notice.textContent = message
   }
+
+  function showCommentLength(value: string) {
+    commentCount.textContent = `Комментарий: ${value.length} / ${comment.maxLength}`
+  }
+
+  comment.addEventListener('input', () => showCommentLength(comment.value))
 
   function setBusy(value: boolean) {
     busy = value
@@ -81,6 +89,7 @@ export function bindBookingForm(
     for (const name of ['name', 'email', 'quantity', 'comment'] as const) {
       find<HTMLInputElement | HTMLTextAreaElement>(`[name="${name}"]`, form).value = draft[name]
     }
+    showCommentLength(comment.value)
     return draft.itemId
   }
 
@@ -168,6 +177,7 @@ export function bindBookingForm(
     }
     // Сброс формы вручную снимает выбор, поэтому после успеха очищаются только поля ввода.
     for (const field of fields) field.value = field.defaultValue
+    showCommentLength(comment.value)
     removeDraft()
     await refreshAfterSave(created)
   }
@@ -203,7 +213,10 @@ export function bindBookingForm(
   })
   form.addEventListener('reset', (event) => {
     if (busy) event.preventDefault()
-    else removeDraft()
+    else {
+      showCommentLength(comment.defaultValue)
+      removeDraft()
+    }
   })
   details.addEventListener('cancel', (event) => {
     if (busy) event.preventDefault()
